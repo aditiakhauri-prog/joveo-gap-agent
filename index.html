@@ -567,7 +567,7 @@ async function startScan() {
       const prompt = 'List 15 job boards, resume databases, classified ad sites, posting slot networks, staffing boards, and publisher platforms for "' + vertical + '" jobs in "' + region + '". Include: association/trade boards, industry publication job sections, local classified sites, aggregators, newer platforms (2018+), community boards. Exclude only: Indeed, LinkedIn, ZipRecruiter, Monster, CareerBuilder, Glassdoor, StepStone, Reed, Totaljobs, SEEK, Naukri, JobStreet. Return ONLY a JSON array, no other text: [{"name":"Publisher Name","url":"https://example.com","why":"one sentence why useful","model":"CPC or Posting or Subscription or Free","priority":"HIGH or MEDIUM or LOW"}]';
 
       try {
-        const res = await fetch("https://api.anthropic.com/v1/messages", {
+        const res = await fetch("/api/claude", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ model: "claude-sonnet-4-20250514", max_tokens: 2000,
@@ -793,7 +793,7 @@ async function sendViaGmail(token, fromEmail, toEmail, subject, body) {
 async function aiDraftEmail(gap, sender) {
   const prompt = "Write a short cold outreach email from " + sender.name + " (" + sender.title + " at Joveo) to the partnerships team at " + gap.name + " (" + gap.url + "). Joveo is a programmatic job advertising platform with 1,600+ publisher integrations globally. We want to add " + gap.name + " to our network for " + gap.vertical + " jobs in " + gap.region + ". Reason: " + gap.why + ". 3 short paragraphs. Value prop: incremental programmatic demand, easy XML/API integration, fill rate uplift, no exclusivity. CTA: 30-min call this week. Sign off: " + sender.name + " | " + sender.title + " | Joveo | " + sender.email + ". Return only the email body text, no subject line, no JSON.";
 
-  const res = await fetch("https://api.anthropic.com/v1/messages", {
+  const res = await fetch("/api/claude", {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ model: "claude-sonnet-4-20250514", max_tokens: 600,
       messages: [{ role: "user", content: prompt }] })
