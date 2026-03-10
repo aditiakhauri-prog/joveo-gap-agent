@@ -288,20 +288,32 @@ let currentSender = null;
 let gmailTokens = {}; // { teamMemberId: accessToken }
 let oauthClientId = "";
 
-// ══ STORAGE ══
-function save() {
-  try { localStorage.setItem("joveo_gaps", JSON.stringify(gaps)); } catch {}
-  try { localStorage.setItem("joveo_team", JSON.stringify(team)); } catch {}
+// ══ STORAGE — server-synced (team+gaps shared), localStorage for gmail tokens only ══
+async function save() {
+  // Gmail tokens stay local (per-person)
   try { localStorage.setItem("joveo_gmail_tokens", JSON.stringify(gmailTokens)); } catch {}
-}
-function load() {
-  try { const g = localStorage.getItem("joveo_gaps"); if (g) gaps = JSON.parse(g); } catch {}
+  try { localStorage.setItem("joveo_oauth_client_id", oauthClientId); } catch {}
+  // Team + gaps saved to server (shared across all users)
   try {
-    const t = localStorage.getItem("joveo_team");
-    if (t) { const p = JSON.parse(t); if (Array.isArray(p) && p.length > 0) team = p; }
-  } catch {}
+    await fetch('/api/data', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ team, gaps })
+    });
+  } catch(e) { console.error('Save failed:', e); }
+}
+
+async function load() {
+  // Gmail tokens are local only
   try { const tk = localStorage.getItem("joveo_gmail_tokens"); if (tk) gmailTokens = JSON.parse(tk); } catch {}
   try { const cid = localStorage.getItem("joveo_oauth_client_id"); if (cid) oauthClientId = cid; } catch {}
+  // Load shared team + gaps from server
+  try {
+    const res = await fetch('/api/data');
+    const data = await res.json();
+    if (data.team && Array.isArray(data.team) && data.team.length > 0) team = data.team;
+    if (data.gaps && Array.isArray(data.gaps)) gaps = data.gaps;
+  } catch(e) { console.error('Load failed:', e); }
 }
 
 // ══ TABS ══
@@ -928,10 +940,12 @@ function removeTeamMember(i) {
 }
 
 // ══ INIT ══
-load();
-buildChips();
-updateStats();
-populateFilters();
+(async () => {
+  await load();
+  buildChips();
+  updateStats();
+  populateFilters();
+})();
 
 </script>
 </body>
