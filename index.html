@@ -241,7 +241,6 @@ const NOISE_SUFFIXES = [
 
 function normalizeName(name) {
   let n = name.toLowerCase().trim();
-  // Strip noise suffixes repeatedly until none match
   let changed = true;
   while (changed) {
     changed = false;
@@ -249,30 +248,18 @@ function normalizeName(name) {
       if (n.endsWith(suffix)) { n = n.slice(0, -suffix.length).trim(); changed = true; }
     }
   }
-  // Remove all non-alphanumeric for final comparison
   return n.replace(/[^a-z0-9]/g, '');
 }
 
 // Pre-build normalized network for fast lookup
 const NETWORK_NORMALIZED = new Set([...YOUR_NETWORK].map(n => normalizeName(n)));
 
-// Build list of core names (strip .com/.org etc) for substring matching
-const NETWORK_CORES = [...YOUR_NETWORK].map(n => {
-  const core = n.toLowerCase().replace(/\.(com|org|net|co|io|jobs|uk|au)$/,'').replace(/[^a-z0-9]/g,'');
-  return core;
-}).filter(c => c.length > 4);
-
 function isAlreadyInNetwork(suggestedName) {
-  // 1. Exact match (already in YOUR_NETWORK)
+  // 1. Exact match
   if (YOUR_NETWORK.has(suggestedName.toLowerCase().trim())) return true;
-  // 2. Fuzzy: normalize and check
+  // 2. Fuzzy: strip noise words then compare
   const norm = normalizeName(suggestedName);
   if (NETWORK_NORMALIZED.has(norm)) return true;
-  // 3. Substring: if a known publisher name appears inside the suggestion
-  const suggClean = norm;
-  for (const core of NETWORK_CORES) {
-    if (suggClean.includes(core)) return true;
-  }
   return false;
 }
 
