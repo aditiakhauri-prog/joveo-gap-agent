@@ -24,7 +24,6 @@ http.createServer((req, res) => {
           'Content-Length': Buffer.byteLength(body)
         }
       };
-
       const proxyReq = https.request(options, proxyRes => {
         let data = '';
         proxyRes.on('data', chunk => data += chunk);
@@ -33,14 +32,23 @@ http.createServer((req, res) => {
           res.end(data);
         });
       });
-
       proxyReq.on('error', err => {
         res.writeHead(500, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ error: err.message }));
       });
-
       proxyReq.write(body);
       proxyReq.end();
+    });
+    return;
+  }
+
+  // ── Serve network.js ──
+  if (req.url === '/network.js') {
+    const filePath = path.join(__dirname, 'network.js');
+    fs.readFile(filePath, (err, data) => {
+      if (err) { res.writeHead(404); res.end('Not found'); return; }
+      res.writeHead(200, { 'Content-Type': 'application/javascript' });
+      res.end(data);
     });
     return;
   }
